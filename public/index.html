@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSR Results - POST Method</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .method-badge {
+      background: #28a745;
+      color: white;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      display: inline-block;
+      margin-left: 10px;
+      vertical-align: middle;
+    }
+    .info-box {
+      background: #e7f3ff;
+      border-left: 4px solid #007bff;
+      padding: 12px;
+      margin: 20px 0;
+      font-size: 14px;
+      border-radius: 4px;
+    }
+    .spinner {
+      display: none;
+      text-align: center;
+      margin: 20px 0;
+    }
+    .spinner.active {
+      display: block;
+    }
+    .loading-text {
+      color: #007bff;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>
+      🚀 CSR Results App 
+      <span class="method-badge">USING POST METHOD</span>
+    </h1>
+    
+    <div class="info-box">
+      💡 <strong>CSR + POST Method:</strong><br>
+      • The form sends a <strong>POST request with JSON</strong> to <code>/api/result</code><br>
+      • Server responds with <strong>JSON data</strong> (not HTML)<br>
+      • JavaScript updates the page <strong>without reloading</strong><br>
+      • Check the <strong>Network tab</strong> in DevTools to see the POST request!
+    </div>
+    
+    <!-- Search Form -->
+    <div class="input-group">
+      <label for="roll">Roll Number:</label>
+      <input type="number" id="roll" placeholder="Enter roll number (101, 102, 103)" required>
+      <button id="submitBtn">Get Result (POST Request)</button>
+    </div>
+    
+    <!-- Loading Spinner -->
+    <div id="spinner" class="spinner">
+      <div class="loading-text">⏳ Fetching results from server...</div>
+    </div>
+    
+    <!-- Result Section (dynamically updated) -->
+    <div id="resultSection" class="result-card">
+      <p class="placeholder">📝 Enter a roll number and click "Get Result" to see the report.</p>
+    </div>
+    
+    <!-- Debug Info -->
+    <div class="info-box" style="background: #f0f0f0; border-left-color: #666; margin-top: 20px;">
+      🔍 <strong>How CSR + POST works:</strong><br>
+      • Form submission is intercepted by JavaScript (no page reload)<br>
+      • Data is sent as <code>POST</code> with <code>Content-Type: application/json</code><br>
+      • Server reads <code>req.body.roll</code> (not URL parameters)<br>
+      • JSON response is rendered into HTML by JavaScript<br>
+      • The page URL stays the same throughout!
+    </div>
+  </div>
+
+  <script>
+    const submitBtn = document.getElementById('submitBtn');
+    const rollInput = document.getElementById('roll');
+    const resultSection = document.getElementById('resultSection');
+    const spinner = document.getElementById('spinner');
+    
+    submitBtn.addEventListener('click', async () => {
+      const roll = rollInput.value.trim();
+      
+      // Validation
+      if (!roll) {
+        resultSection.innerHTML = '<p class="error">❌ Please enter a roll number.</p>';
+        return;
+      }
+      
+      if (isNaN(roll)) {
+        resultSection.innerHTML = '<p class="error">❌ Please enter a valid numeric roll number.</p>';
+        return;
+      }
+      
+      // Show loading state
+      spinner.classList.add('active');
+      resultSection.innerHTML = '<p class="loading-text">⏳ Loading...</p>';
+      
+      try {
+        // Send POST request with JSON
+        const response = await fetch('/api/result', {
+          method: 'POST',           // POST method
+          headers: {
+            'Content-Type': 'application/json'  // Sending JSON
+          },
+          body: JSON.stringify({    // Convert to JSON string
+            roll: parseInt(roll)
+          })
+        });
+        
+        const data = await response.json();
+        
+        // Hide spinner
+        spinner.classList.remove('active');
+        
+        if (!response.ok || !data.success) {
+          throw new Error(data.error || 'Student not found');
+        }
+        
+        const student = data.data;
+        
+        // Build the result HTML dynamically (Client-Side Rendering)
+        const html = `
+          <h2>📊 Result for ${student.name} (Roll No: ${student.rollNumber})</h2>
+          <div style="margin-top: 15px;">
+            <strong>📚 Subject-wise Marks:</strong>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Subject</th><th>Marks (out of 100)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>📖 English</td><td>${student.subjects.english}</td></tr>
+              <tr><td>📖 Urdu</td><td>${student.subjects.urdu}</td></tr>
+              <tr><td>📖 Spanish</td><td>${student.subjects.spanish}</td></tr>
+              <tr style="background-color: #e8f4f8;">
+                <td><strong>📊 Total</strong></td>
+                <td><strong>${student.total} / 300</strong></td>
+              </tr>
+              <tr style="background-color: #e8f4f8;">
+                <td><strong>📈 Percentage</strong></td>
+                <td><strong>${student.percentage}%</strong></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="info-box" style="margin-top: 15px; background: #d4edda; border-left-color: #28a745;">
+            ✅ <strong>Data received via POST request!</strong> The roll number (${student.rollNumber}) 
+            was sent in the request body as JSON, not in the URL or as form data.
+          </div>
+        `;
+        
+        resultSection.innerHTML = html;
+        
+      } catch (error) {
+        spinner.classList.remove('active');
+        resultSection.innerHTML = `<p class="error">❌ Error: ${error.message}</p>`;
+        console.error('Fetch error:', error);
+      }
+    });
+    
+    // Allow Enter key to submit
+    rollInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        submitBtn.click();
+      }
+    });
+  </script>
+</body>
+</html>
